@@ -30,6 +30,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_score, train_test_split
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import LabelEncoder
 from sklearn.utils.class_weight import compute_sample_weight
 from xgboost import XGBClassifier
 
@@ -109,8 +110,14 @@ def evaluate_model(
     classes = classes or CLASS_ORDER
 
     start = time.perf_counter()
-    y_pred = model.predict(X_test)
+    y_pred_raw = model.predict(X_test)
     elapsed_ms = (time.perf_counter() - start) * 1000
+    if np.issubdtype(np.asarray(y_pred_raw).dtype, np.integer) and not np.issubdtype(y_test.dtype, np.integer):
+        le = LabelEncoder()
+        le.fit(CLASS_ORDER)
+        y_pred = le.inverse_transform(y_pred_raw)
+    else:
+        y_pred = y_pred_raw
     latency_ms = elapsed_ms / len(X_test)
 
     f1_macro = f1_score(y_test, y_pred, average="macro", labels=classes, zero_division=0)
@@ -212,18 +219,27 @@ def _make_xgb_pipeline() -> Pipeline:
     )
 
 
+def _encode_labels(y: pd.Series, encoder: LabelEncoder | None = None) -> tuple[np.ndarray, LabelEncoder]:
+    le = encoder or LabelEncoder()
+    if encoder is None:
+        le.fit(CLASS_ORDER)
+    return le.transform(y), le
+
+
 def _fit_pipeline(
     pipeline: Pipeline,
     X_train: pd.DataFrame,
     y_train: pd.Series,
     model_name: str,
-) -> Pipeline:
+) -> tuple[Pipeline, LabelEncoder | None]:
+    label_encoder = None
     if model_name == "xgboost":
+        y_enc, label_encoder = _encode_labels(y_train)
         sw = compute_sample_weight(class_weight="balanced", y=y_train)
-        pipeline.fit(X_train, y_train, clf__sample_weight=sw)
+        pipeline.fit(X_train, y_enc, clf__sample_weight=sw)
     else:
         pipeline.fit(X_train, y_train)
-    return pipeline
+    return pipeline, label_encoder
 
 
 def _cross_val_f1(pipeline: Pipeline, X: pd.DataFrame, y: pd.Series, model_name: str) -> dict[str, float]:
@@ -236,11 +252,14 @@ def _cross_val_f1(pipeline: Pipeline, X: pd.DataFrame, y: pd.Series, model_name:
             y_tr, y_val = y.iloc[train_idx], y.iloc[val_idx]
             pipe = _clone_pipeline(model_name)
             if model_name == "xgboost":
+                y_tr_enc, _ = _encode_labels(y_tr)
                 sw = compute_sample_weight(class_weight="balanced", y=y_tr)
-                pipe.fit(X_tr, y_tr, clf__sample_weight=sw)
+                pipe.fit(X_tr, y_tr_enc, clf__sample_weight=sw)
+                pred_enc = pipe.predict(X_val)
+                pred = LabelEncoder().fit(CLASS_ORDER).inverse_transform(pred_enc)
             else:
                 pipe.fit(X_tr, y_tr)
-            pred = pipe.predict(X_val)
+                pred = pipe.predict(X_val)
             scores.append(f1_score(y_val, pred, average="macro", zero_division=0))
         arr = np.array(scores)
     else:
@@ -302,7 +321,8 @@ def tune_xgboost(X_train: pd.DataFrame, y_train: pd.Series) -> GridSearchCV:
         n_jobs=-1,
         verbose=1,
     )
-    grid.fit(X_train, y_train, clf__sample_weight=sample_weight)
+    y_enc, _ = _encode_labels(y_train)
+    grid.fit(X_train, y_enc, clf__sample_weight=sample_weight)
     return grid
 
 
@@ -350,12 +370,15 @@ def train_baselines(
 
     trained: dict[str, Any] = {}
 
+    label_encoders: dict[str, LabelEncoder | None] = {}
+
     for name, builder in baselines:
         print(f"\n=== Entraînement {name} ===")
         pipe = builder()
-        pipe = _fit_pipeline(pipe, X_train, y_train, name)
+        pipe, le = _fit_pipeline(pipe, X_train, y_train, name)
+        label_encoders[name] = le
         metrics = evaluate_model(pipe, X_test, y_test)
-        cv_stats = _cross_val_f1(X_train, y_train, name)
+        cv_stats = _cross_val_f1(pipe, X_train, y_train, name)
         trained[name] = pipe
         results["models"][name] = {
             "metrics": metrics,
