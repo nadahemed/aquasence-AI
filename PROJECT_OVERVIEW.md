@@ -88,11 +88,11 @@ AquaSense_AI/
 | **S0** | Setup & Environnement | 1j | ✅ Terminé | structure, requirements, dataset, 00_setup.ipynb |
 | **S1** | Acquisition & EDA | 2–3j | ✅ Terminé | 01_eda.ipynb, 8+ graphiques, cadrage Maroc |
 | **S2** | Wrangling & Feature Engineering | 3j | ✅ Terminé | preprocessing.py, train_clean.csv |
-| **S3** | Baseline ML | 3–4j | ⬜ À faire | LR, KNN, RF, XGBoost, F1 ≥ 0.72 |
-| **S4** | Deep Learning | 3–4j | ⬜ À faire | MLP, ResidualMLP/1D-CNN, .keras + .tflite |
-| **S5** | Comparaison finale | 2j | ⬜ À faire | Tableau comparatif, model_card.md |
-| **S6** | Simulation IoT Mosquitto | 2j | ⬜ À faire | simulator.py, mqtt_consumer.py |
-| **S7** | Dashboard Streamlit (vue Maroc) | 2–3j | ⬜ À faire | dashboard/app.py |
+| **S3** | Baseline ML | 3–4j | ✅ Terminé | LR, KNN, RF, XGBoost, F1 ≥ 0.72 |
+| **S4** | Deep Learning | 3–4j | ✅ Terminé | MLP, ResidualMLP/1D-CNN, .keras + .tflite |
+| **S5** | Comparaison finale | 2j | ✅ Terminé | Tableau comparatif, model_card.md |
+| **S6** | Simulation IoT Mosquitto | 2j | ✅ Terminé | simulator.py, mqtt_consumer.py |
+| **S7** | Dashboard Streamlit (vue Maroc) | 2–3j | ✅ Terminé | dashboard/app.py |
 | **S8** | Tests simulation | 2j | ⬜ À faire | pytest, scénarios E2E |
 | **S9** | Rapport & Livrables | 1–2j | ⬜ À faire | PDF, section choix dataset Maroc |
 
@@ -195,6 +195,18 @@ streamlit run dashboard/app.py         # S7
 - [x] Mise à jour Problem Statement dans `01_eda.ipynb`
 
 **Prochaine étape :** Sprint 3 — Baseline ML.
+
+---
+
+### 📅 2026-06-17 — Session 5 : Sprints 4 à 7 (DL, IoT, Dashboard)
+
+**Actions réalisées :**
+- [x] Ajout configuration Colab aux notebooks S4 (Deep Learning).
+- [x] Création notebook S5 (Comparaison finale) et Model Card (XGBoost).
+- [x] Développement S6 (Simulateur IoT et Consumer MQTT) branchés sur SQLite.
+- [x] Implémentation S7 (Dashboard Streamlit) avec UI premium, carte Plotly et alertes temps-réel.
+
+**Prochaine étape :** Sprint 8 — Tests de Simulation & Validation.
 
 ---
 
